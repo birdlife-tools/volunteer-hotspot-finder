@@ -54,6 +54,22 @@ CSV_COLUMNS: list[tuple[str, ColumnExtractor]] = [
 ]
 
 
+# Summary columns (resultType "coverage-summary"): one row per country
+SUMMARY_KEYS: list[str] = [
+    "cellsTotal",
+    "cellsWithHotspot",
+    "cellsCoveredPct",
+    "cellsActivePct",
+    "hotspotCount",
+    "hotspotsPer1000Km2",
+    "activeHotspotPct",
+    "medianGapDistanceKm",
+    "gridSizeKm",
+    "boundary",
+    "asOf",
+]
+
+
 class CsvSerializer:
     """Serialize FinderResult to CSV for spreadsheet tools."""
 
@@ -64,6 +80,16 @@ class CsvSerializer:
 
         output = io.StringIO()
         writer = csv.writer(output)
+
+        if meta.get("resultType") == "coverage-summary":
+            writer.writerow(["countryCode", "name", *SUMMARY_KEYS])
+            for location in data.get("data", []):
+                ext = location.get("extensions") or {}
+                writer.writerow(
+                    [location.get("countryCode", ""), location.get("name", "")]
+                    + [ext.get(f"coverage.{key}", "") for key in SUMMARY_KEYS]
+                )
+            return output.getvalue()
 
         # Header row
         writer.writerow([col[0] for col in CSV_COLUMNS])

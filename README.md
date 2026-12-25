@@ -44,6 +44,9 @@ gaps = await finder.find_gaps(region="SE-BD", limit=10)  # Swedish county
 # Find gaps near coordinates
 gaps = await finder.find_gaps(lat=44.8, lng=20.4, radius_km=25, limit=10)
 
+# Compare hotspot coverage across countries (1-8 country codes)
+summary = await finder.summarize_coverage(["RS", "BA", "HR", "SI"])
+
 # Clean up
 await finder.close()
 ```
@@ -63,6 +66,25 @@ csv_output = CsvSerializer().serialize(gaps)
 geojson_output = GeoJsonSerializer().serialize(gaps)
 ```
 
+## How It Works
+
+- **Grid:** the region is divided into 10 km cells. For countries, the grid is
+  clipped to the country border (Natural Earth 1:50m), so gaps never fall in a
+  neighbouring country. Subregions (e.g. `US-NY`) use a bounding box.
+- **Gap priority** (0-1): `0.4 x access + 0.3 x isolation + 0.2 x biodiversity + 0.1 x staleness`
+  - access: 1 next to a hotspot, 0 at 30 km or more
+  - isolation: `1 / (1 + hotspots within 25 km)`
+  - biodiversity: mean all-time species of hotspots within 30 km, divided by 150
+  - staleness: 1 if no hotspot within 20 km had an observation in the last 365 days
+- **Coverage summary** (countries only): one Location per country with
+  `coverage.cellsTotal`, `cellsWithHotspot`, `cellsCoveredPct`,
+  `cellsActivePct` (cells with a hotspot visited in the last 365 days),
+  `hotspotCount`, `hotspotsPer1000Km2`, `activeHotspotPct`,
+  `medianGapDistanceKm`, `boundary`, `asOf`.
+
+These numbers describe where birders have created and recently used eBird
+hotspots. They do **not** measure survey effort or structured monitoring.
+
 ## API Response Convention
 
 Follows [BirdLife API Response Convention](https://github.com/birdlife-tools/birdlife-schema):
@@ -76,9 +98,9 @@ Follows [BirdLife API Response Convention](https://github.com/birdlife-tools/bir
       "decimalLatitude": 44.8,
       "decimalLongitude": 20.4,
       "extensions": {
-        "coverage.checklistCount": "0",
         "coverage.gapType": "spatial",
-        "coverage.priorityScore": "0.85"
+        "coverage.priorityScore": "0.65",
+        "coverage.nearestHotspotDistanceKm": "7.2"
       }
     }
   ],
@@ -100,3 +122,6 @@ Try it without installing: https://birdlife.tech/services/hotspots
 ## License
 
 MIT — see [LICENSE](LICENSE)
+
+Country boundaries: [Natural Earth](https://www.naturalearthdata.com/) 1:50m
+Admin 0 Countries, public domain. Boundaries are de facto and generalised.

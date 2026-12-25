@@ -1,6 +1,6 @@
 """Volunteer Hotspot Finder - identify data gaps for citizen science coverage."""
 
-__version__ = "0.1.0-dev"
+__version__ = "0.2.0"
 
 from .config import Config
 from .finder import HotspotFinder
