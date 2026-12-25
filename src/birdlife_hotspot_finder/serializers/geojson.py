@@ -34,6 +34,9 @@ class GeoJsonSerializer:
 
             # Extract extensions and flatten for properties
             extensions = location.get("extensions", {})
+            if meta.get("resultType") == "coverage-summary":
+                features.append(self._summary_feature(location, extensions, lat, lng))
+                continue
             properties: dict[str, Any] = {
                 "locationID": location.get("locationID"),
                 "name": location.get("name"),
@@ -81,6 +84,29 @@ class GeoJsonSerializer:
         }
 
         return json.dumps(geojson, indent=self.indent)
+
+    def _summary_feature(
+        self,
+        location: dict[str, Any],
+        extensions: dict[str, str],
+        lat: float,
+        lng: float,
+    ) -> dict[str, Any]:
+        """Country summary as a Point at a representative interior point."""
+        properties: dict[str, Any] = {
+            "locationID": location.get("locationID"),
+            "name": location.get("name"),
+            "countryCode": location.get("countryCode"),
+        }
+        for key, value in extensions.items():
+            short = key.removeprefix("coverage.")
+            number = self._parse_float(value)
+            properties[short] = value if number is None else number
+        return {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lng, lat]},
+            "properties": properties,
+        }
 
     def _parse_float(self, value: str | None) -> float | None:
         """Parse string to float, return None if invalid."""

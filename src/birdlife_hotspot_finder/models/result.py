@@ -13,13 +13,16 @@ from .location import Location
 class FinderMeta(BaseModel):
     """Metadata for finder results (query context only)."""
 
-    result_type: Literal["coverage-gaps", "coverage-stats"] = Field(alias="resultType")
+    result_type: Literal["coverage-gaps", "coverage-stats", "coverage-summary"] = Field(
+        alias="resultType"
+    )
     query_timestamp: datetime = Field(alias="queryTimestamp")
     grid_size_km: int = Field(alias="gridSizeKm")
     region: str | None = None
     lat: float | None = None
     lng: float | None = None
     radius_km: float | None = Field(default=None, alias="radiusKm")
+    regions: list[str] | None = None
 
     model_config = {"populate_by_name": True}
 
